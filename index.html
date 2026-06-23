@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0d0a07" />
+  <meta name="description" content="AI-powered interactive story where every choice reshapes the world." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="StoryWorld AI" />
+  <title>StoryWorld AI</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ── TOKENS ─────────────────────────────────────────── */
+    :root {
+      --ink:          #0d0a07;
+      --ink-deep:     #070503;
+      --parchment:    #f0e6cc;
+      --parchment2:   #c8b98a;
+      --gold:         #d4a853;
+      --gold-bright:  #f0c870;
+      --gold-dim:     #7a5a20;
+      --ember:        #c44b22;
+      --ember-dim:    #7a2a10;
+      --mist:         #8090a0;
+      --sage:         #5a8060;
+      --scroll:       #13100a;
+      --scroll2:      #1e1508;
+      --scroll3:      #2a1d0d;
+      --panel:        rgba(15,11,6,0.97);
+      --border:       rgba(180,130,45,0.18);
+      --border2:      rgba(180,130,45,0.40);
+      --border-focus: rgba(212,168,83,0.70);
+      --f-title:      'Cinzel', serif;
+      --f-body:       'Crimson Pro', serif;
+      --f-mono:       'JetBrains Mono', monospace;
+      --radius:       5px;
+      --transition:   0.18s ease;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { height: 100%; }
+
+    body {
+      min-height: 100%;
+      height: 100dvh;
+      background: var(--ink-deep);
+      color: var(--parchment);
+      font-family: var(--f-body);
+      font-size: 18px;
+      line-height: 1.65;
+      overflow: hidden;
+    }
+
+    /* ── SCREENS ─────────────────────────────────────────── */
+    .screen { display: none; height: 100dvh; width: 100%; }
+    .screen.active { display: flex; flex-direction: column; }
+
+    /* ── WELCOME ─────────────────────────────────────────── */
+    #screen-welcome {
+      align-items: center;
+      justify-content: flex-start;
+      background: radial-gradient(ellipse at 50% 20%, #251808 0%, #0d0a07 55%, #070503 100%);
+      position: relative;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Signature element: animated ink-bleed SVG behind the title */
+    .welcome-atmosphere {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 45vh;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .welcome-atmosphere svg {
+      width: 100%; height: 100%;
+    }
+
+    /* Subtle crosshatch texture */
+    .welcome-texture {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background-image: url("data:image/svg+xml,%3Csvg width='40' height='40' viewBox='0 0 40 40' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 40L40 0M-5 5L5 -5M35 45L45 35' stroke='%23c9973a' stroke-width='0.4' stroke-opacity='0.04'/%3E%3C/svg%3E");
+    }
+
+    .welcome-content {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 3rem 1.5rem 2.5rem;
+      max-width: 480px;
+      width: 100%;
+      margin: 0 auto;
+    }
+
+    /* Mark glyph — SVG instead of emoji for consistency */
+    .brand-mark {
+      display: block;
+      margin: 0 auto 1rem;
+      width: 52px; height: 52px;
+    }
+
+    .welcome-title {
+      font-family: var(--f-title);
+      font-size: clamp(1.9rem, 8vw, 2.7rem);
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 0.07em;
+      line-height: 1.05;
+      /* Signature: subtle double-shadow giving the text depth like gilt lettering */
+      text-shadow:
+        0 1px 0 rgba(0,0,0,0.8),
+        0 0 30px rgba(212,168,83,0.45),
+        0 0 80px rgba(212,168,83,0.15);
+    }
+
+    .welcome-subtitle {
+      margin: 0.55rem 0 0;
+      font-size: 1rem;
+      color: var(--mist);
+      font-style: italic;
+      letter-spacing: 0.04em;
+    }
+
+    .divider {
+      display: flex; align-items: center; gap: 0.75rem;
+      margin: 1.6rem 0 1rem;
+      color: var(--gold-dim);
+      font-size: 0.68rem;
+      font-family: var(--f-title);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+    }
+    .divider::before, .divider::after {
+      content: ''; flex: 1; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+    }
+
+    /* ── FORM ─────────────────────────────────────────────── */
+    .form-group { text-align: left; margin-bottom: 1rem; }
+
+    .form-label {
+      display: block;
+      font-family: var(--f-title);
+      font-size: 0.64rem;
+      letter-spacing: 0.16em;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+      text-transform: uppercase;
+    }
+
+    .form-hint {
+      font-size: 0.78rem;
+      color: var(--mist);
+      font-style: italic;
+      margin-bottom: 0.45rem;
+      display: block;
+      line-height: 1.4;
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--parchment);
+      font-family: var(--f-body);
+      font-size: 1rem;
+      padding: 0.65rem 0.9rem;
+      transition: border-color var(--transition), box-shadow var(--transition);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .form-input:focus, .form-textarea:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212,168,83,0.14);
+    }
+    .form-input::placeholder, .form-textarea::placeholder {
+      color: var(--mist);
+      opacity: 0.45;
+    }
+    .form-textarea {
+      resize: vertical;
+      min-height: 120px;
+      line-height: 1.6;
+      /* Prevent iOS auto-correct from wrecking creative input */
+      autocorrect: off;
+      autocapitalize: sentences;
+    }
+
+    .char-count {
+      text-align: right;
+      font-size: 0.66rem;
+      color: var(--mist);
+      opacity: 0.55;
+      margin-top: 0.25rem;
+      font-family: var(--f-mono);
+    }
+    .char-count.warn { color: var(--ember); opacity: 1; }
+
+    /* ── BUTTONS ──────────────────────────────────────────── */
+    .btn-primary {
+      width: 100%;
+      padding: 0.95rem;
+      background: linear-gradient(150deg, #9a7028 0%, var(--gold) 45%, #b88030 100%);
+      border: none;
+      border-radius: var(--radius);
+      color: #1a0e04;
+      font-family: var(--f-title);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.17em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: filter var(--transition), transform 0.1s, box-shadow var(--transition);
+      box-shadow: 0 3px 18px rgba(212,168,83,0.28), inset 0 1px 0 rgba(255,255,255,0.12);
+    }
+    .btn-primary:hover  { filter: brightness(1.08); box-shadow: 0 5px 26px rgba(212,168,83,0.42); }
+    .btn-primary:active { transform: scale(0.985); filter: brightness(0.96); }
+    .btn-primary:disabled { opacity: 0.38; cursor: not-allowed; transform: none; filter: none; }
+    .btn-primary:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      color: var(--gold);
+      font-family: var(--f-title);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      padding: 0.5rem 1rem;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .btn-ghost:hover { background: rgba(212,168,83,0.08); border-color: var(--gold); }
+    .btn-ghost:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+    /* ── GAME SCREEN ─────────────────────────────────────── */
+    #screen-game { background: var(--ink-deep); }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.55rem 0.9rem;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 0.5rem;
+    }
+    .topbar-left {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+    }
+    .topbar-name {
+      font-family: var(--f-title);
+      font-size: 0.72rem;
+      color: var(--gold);
+      letter-spacing: 0.09em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-arc {
+      font-size: 0.68rem;
+      color: var(--mist);
+      font-style: italic;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .topbar-right {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .chapter-badge {
+      font-family: var(--f-mono);
+      font-size: 0.62rem;
+      color: var(--gold-dim);
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.18rem 0.45rem;
+      white-space: nowrap;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-icon {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--mist);
+      font-size: 0.95rem;
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: color var(--transition), border-color var(--transition), background var(--transition);
+      flex-shrink: 0;
+    }
+    .btn-icon:hover { color: var(--gold); border-color: var(--border2); background: rgba(212,168,83,0.07); }
+    .btn-icon:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+    /* ── STORY FEED ──────────────────────────────────────── */
+    .story-feed {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 1.1rem 1rem 0.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+      scroll-behavior: smooth;
+      -webkit-overflow-scrolling: touch;
+    }
+    .story-feed::-webkit-scrollbar { width: 3px; }
+    .story-feed::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+    .msg { max-width: 100%; animation: msgIn 0.28s ease-out both; }
+    @keyframes msgIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Chapter opening — special treatment */
+    .msg-chapter-open {
+      text-align: center;
+      padding: 1.4rem 1rem;
+    }
+    .chapter-open-label {
+      display: inline-block;
+      font-family: var(--f-title);
+      font-size: 0.6rem;
+      letter-spacing: 0.22em;
+      color: var(--gold-dim);
+      text-transform: uppercase;
+      margin-bottom: 0.3rem;
+    }
+    .chapter-open-rule {
+      width: 60px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
+      margin: 0 auto 0.3rem;
+    }
+
+    .msg-narrator {
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 1rem 1.1rem;
+      font-size: 1.02rem;
+      line-height: 1.78;
+      color: var(--parchment);
+      position: relative;
+    }
+    /* Drop-cap effect on first narration paragraph of each chapter */
+    .msg-narrator.chapter-first::first-letter {
+      font-family: var(--f-title);
+      font-size: 3.2em;
+      line-height: 0.75;
+      float: left;
+      margin: 0.05em 0.1em -0.05em 0;
+      color: var(--gold);
+    }
+    .msg-narrator em  { color: var(--gold); font-style: italic; }
+    .msg-narrator strong { color: var(--parchment2); font-weight: 600; }
+
+    .msg-choice {
+      display: flex;
+      gap: 0.5rem;
+      align-items: flex-start;
+      justify-content: flex-end;
+    }
+    .msg-choice-bubble {
+      background: linear-gradient(135deg, var(--scroll3), #221608);
+      border: 1px solid var(--border2);
+      border-radius: 6px 6px 2px 6px;
+      padding: 0.5rem 0.85rem;
+      font-size: 0.92rem;
+      font-style: italic;
+      color: var(--parchment2);
+      max-width: 88%;
+      position: relative;
+    }
+
+    .msg-event {
+      text-align: center;
+      font-family: var(--f-title);
+      font-size: 0.64rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.14em;
+      padding: 0.2rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      text-transform: uppercase;
+    }
+    .msg-event::before, .msg-event::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* ── TYPING INDICATOR ─────────────────────────────────── */
+    .typing-wrap {
+      display: flex;
+      align-items: center;
+      gap: 0.7rem;
+      padding: 0.75rem 1rem;
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: fit-content;
+      max-width: 160px;
+    }
+    .typing-label {
+      font-family: var(--f-title);
+      font-size: 0.58rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .typing-dots { display: flex; gap: 5px; }
+    .typing-dot {
+      width: 6px; height: 6px;
+      background: var(--gold-dim);
+      border-radius: 50%;
+      animation: blink 1.4s infinite;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.22s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.44s; }
+    @keyframes blink {
+      0%, 80%, 100% { opacity: 0.2; transform: scale(0.75); }
+      40%            { opacity: 1;   transform: scale(1); }
+    }
+
+    /* ── CHOICES PANEL ───────────────────────────────────── */
+    .choices-panel {
+      padding: 0.7rem 0.9rem 0.9rem;
+      background: var(--panel);
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .choices-label {
+      font-family: var(--f-title);
+      font-size: 0.61rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 0.55rem;
+    }
+    .choices-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .choice-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--parchment);
+      font-family: var(--f-body);
+      font-size: 0.94rem;
+      line-height: 1.45;
+      padding: 0.6rem 0.85rem;
+      cursor: pointer;
+      transition: background var(--transition), border-color var(--transition), transform 0.08s;
+      display: flex;
+      gap: 0.5rem;
+      align-items: baseline;
+    }
+    .choice-num {
+      font-family: var(--f-title);
+      font-size: 0.62rem;
+      color: var(--gold-dim);
+      flex-shrink: 0;
+      letter-spacing: 0.04em;
+      min-width: 1.1em;
+    }
+    .choice-btn:hover { background: var(--scroll3); border-color: var(--gold-dim); }
+    .choice-btn:active { transform: scale(0.992); }
+    .choice-btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+    .choice-btn:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+    .custom-choice-wrap {
+      margin-top: 0.5rem;
+      display: flex;
+      gap: 0.45rem;
+    }
+    .custom-choice-input {
+      flex: 1;
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--parchment);
+      font-family: var(--f-body);
+      font-size: 0.9rem;
+      padding: 0.5rem 0.75rem;
+      transition: border-color var(--transition);
+      -webkit-appearance: none;
+      appearance: none;
+    }
+    .custom-choice-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(212,168,83,0.12);
+    }
+    .custom-choice-input::placeholder { color: var(--mist); opacity: 0.5; }
+
+    .custom-choice-btn {
+      background: var(--scroll3);
+      border: 1px solid var(--border2);
+      border-radius: var(--radius);
+      color: var(--gold);
+      font-size: 1rem;
+      width: 40px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background var(--transition), color var(--transition);
+      flex-shrink: 0;
+    }
+    .custom-choice-btn:hover { background: rgba(212,168,83,0.14); color: var(--gold-bright); }
+    .custom-choice-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .custom-choice-btn:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 2px; }
+
+    /* ── SIDEBAR ─────────────────────────────────────────── */
+    .sidebar-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.65);
+      z-index: 90;
+      display: none;
+      animation: fadeIn 0.2s ease;
+    }
+    .sidebar-overlay.open { display: block; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .sidebar {
+      position: fixed;
+      top: 0; right: -320px;
+      width: 300px; max-width: 88vw;
+      height: 100dvh;
+      background: var(--scroll);
+      border-left: 1px solid var(--border);
+      z-index: 100;
+      transition: right 0.28s cubic-bezier(0.4,0,0.2,1);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar.open { right: 0; }
+
+    .sidebar-header {
+      padding: 0.9rem 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sidebar-title {
+      font-family: var(--f-title);
+      font-size: 0.76rem;
+      color: var(--gold);
+      letter-spacing: 0.12em;
+    }
+
+    .sidebar-body {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.1rem;
+      -webkit-overflow-scrolling: touch;
+    }
+    .sidebar-body::-webkit-scrollbar { width: 3px; }
+    .sidebar-body::-webkit-scrollbar-thumb { background: var(--gold-dim); border-radius: 2px; }
+
+    .sidebar-section-title {
+      font-family: var(--f-title);
+      font-size: 0.61rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      margin-bottom: 0.5rem;
+    }
+
+    .memory-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .memory-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+      background: var(--scroll2);
+      border: 1px solid var(--border);
+      border-radius: 3px;
+      padding: 0.22rem 0.55rem;
+      font-size: 0.78rem;
+      color: var(--parchment2);
+    }
+    .memory-tag.positive { border-color: rgba(90,128,96,0.5); color: #80c090; }
+    .memory-tag.negative { border-color: rgba(196,75,34,0.45); color: #d07a5a; }
+
+    .world-state-list { display: flex; flex-direction: column; gap: 0.35rem; }
+    .world-state-item {
+      padding: 0.55rem 0.75rem;
+      background: var(--scroll2);
+      border-radius: 4px;
+      border-left: 2px solid var(--gold-dim);
+      font-size: 0.82rem;
+    }
+    .ws-key {
+      font-family: var(--f-title);
+      font-size: 0.6rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+    .ws-val { color: var(--parchment2); line-height: 1.4; }
+    .world-state-item.burned { border-left-color: var(--ember); }
+    .world-state-item.burned .ws-key { color: var(--ember); }
+
+    /* sidebar empty state */
+    .sidebar-empty {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--mist);
+      font-size: 0.85rem;
+      font-style: italic;
+    }
+    .sidebar-empty-icon {
+      font-size: 1.8rem;
+      display: block;
+      margin-bottom: 0.5rem;
+      opacity: 0.35;
+    }
+    .sidebar-empty p { line-height: 1.5; }
+
+    /* ── TOAST ───────────────────────────────────────────── */
+    .toast {
+      position: fixed;
+      bottom: 5.5rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(12px);
+      background: var(--scroll3);
+      border: 1px solid var(--border2);
+      border-radius: 20px;
+      padding: 0.55rem 1.2rem;
+      font-size: 0.83rem;
+      color: var(--parchment2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s, transform 0.25s;
+      z-index: 200;
+      white-space: nowrap;
+      max-width: 88vw;
+      text-align: center;
+      text-overflow: ellipsis;
+      overflow: hidden;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── MODAL ───────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 300;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-overlay.open { display: flex; }
+
+    .modal {
+      background: var(--scroll);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 1.5rem;
+      width: 100%;
+      max-width: 400px;
+      animation: modalIn 0.2s ease-out;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(8px); }
+      to   { opacity: 1; transform: none; }
+    }
+
+    .modal-title {
+      font-family: var(--f-title);
+      font-size: 1rem;
+      color: var(--gold);
+      margin-bottom: 0.4rem;
+      letter-spacing: 0.05em;
+    }
+    .modal-desc {
+      font-size: 0.85rem;
+      color: var(--mist);
+      margin-bottom: 1.2rem;
+      line-height: 1.55;
+    }
+    .modal-desc a {
+      color: var(--gold-dim);
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+    .modal-desc a:hover { color: var(--gold); }
+
+    /* ── LOADING ─────────────────────────────────────────── */
+    #screen-loading {
+      align-items: center;
+      justify-content: center;
+      background: var(--ink-deep);
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    /* Replaced spinning rune with an ink-drop animation */
+    .loading-inkdrop {
+      position: relative;
+      width: 48px; height: 48px;
+    }
+    .loading-inkdrop svg {
+      width: 100%; height: 100%;
+    }
+    .ink-circle {
+      stroke: var(--gold-dim);
+      stroke-width: 1.5;
+      fill: none;
+      stroke-dasharray: 120;
+      stroke-dashoffset: 120;
+      animation: inkFill 1.8s ease-in-out infinite;
+      transform-origin: center;
+    }
+    .ink-inner {
+      fill: var(--gold-dim);
+      opacity: 0;
+      animation: inkPulse 1.8s ease-in-out infinite;
+    }
+    @keyframes inkFill {
+      0%   { stroke-dashoffset: 120; opacity: 0.3; }
+      50%  { stroke-dashoffset: 0;   opacity: 1; }
+      100% { stroke-dashoffset: 120; opacity: 0.3; }
+    }
+    @keyframes inkPulse {
+      0%, 100% { opacity: 0; transform: scale(0.4); }
+      50%       { opacity: 0.5; transform: scale(1); }
+    }
+
+    .loading-text {
+      font-family: var(--f-title);
+      font-size: 0.75rem;
+      color: var(--gold-dim);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      animation: subtlePulse 1.8s ease-in-out infinite;
+    }
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 0.4; }
+      50%       { opacity: 0.9; }
+    }
+
+    /* ── INSTALL BANNER ──────────────────────────────────── */
+    #install-banner {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: var(--scroll3);
+      border-top: 1px solid var(--border2);
+      padding: 0.75rem 1rem;
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      z-index: 150;
+    }
+    #install-banner.visible { display: flex; }
+    .install-text {
+      font-size: 0.82rem;
+      color: var(--parchment2);
+      line-height: 1.3;
+      flex: 1;
+    }
+    .install-text strong { color: var(--gold); font-family: var(--f-title); font-size: 0.78rem; letter-spacing: 0.05em; }
+    .install-actions { display: flex; gap: 0.5rem; flex-shrink: 0; }
+    .btn-install {
+      background: var(--gold);
+      border: none;
+      border-radius: var(--radius);
+      color: var(--ink-deep);
+      font-family: var(--f-title);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      padding: 0.45rem 0.85rem;
+      cursor: pointer;
+      text-transform: uppercase;
+    }
+    .btn-install-dismiss {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: var(--mist);
+      font-size: 0.82rem;
+      padding: 0.35rem 0.6rem;
+      cursor: pointer;
+    }
+
+    /* ── REDUCED MOTION ──────────────────────────────────── */
+    @media (prefers-reduced-motion: reduce) {
+      .msg { animation: none; }
+      .modal { animation: none; }
+      .typing-dot { animation: none; opacity: 0.6; }
+      .loading-inkdrop svg * { animation: none; opacity: 0.7; }
+      .loading-text { animation: none; opacity: 0.8; }
+    }
+
+    /* ── RESPONSIVE ──────────────────────────────────────── */
+    @media (max-width: 380px) {
+      .welcome-title { font-size: 1.65rem; }
+      .welcome-content { padding: 2.5rem 1.1rem 2rem; }
+    }
+    @media (min-width: 600px) {
+      .welcome-content { padding: 4rem 2rem 3rem; }
+      .story-feed { padding: 1.4rem 1.2rem 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── WELCOME SCREEN ───────────────────────────── -->
+<div id="screen-welcome" class="screen active" role="main">
+
+  <!-- Atmosphere: animated radial glow bands — the signature design element -->
+  <div class="welcome-atmosphere" aria-hidden="true">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="atm1" cx="50%" cy="30%" r="60%">
+          <stop offset="0%" stop-color="#c9973a" stop-opacity="0.09"/>
+          <stop offset="100%" stop-color="#c9973a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="atm2" cx="50%" cy="30%" r="35%">
+          <stop offset="0%" stop-color="#f0c870" stop-opacity="0.06"/>
+          <stop offset="100%" stop-color="#f0c870" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="400" height="300" fill="url(#atm1)"/>
+      <rect width="400" height="300" fill="url(#atm2)"/>
+    </svg>
+  </div>
+
+  <div class="welcome-texture" aria-hidden="true"></div>
+
+  <div class="welcome-content">
+
+    <!-- SVG brand mark (consistent across platforms, unlike emoji) -->
+    <svg class="brand-mark" viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="26" cy="26" r="24" stroke="#7a5a20" stroke-width="1"/>
+      <circle cx="26" cy="26" r="20" stroke="#7a5a20" stroke-width="0.5" stroke-dasharray="3 3"/>
+      <!-- Quill nib shape -->
+      <path d="M26 12 L32 22 L26 20 L20 22 Z" fill="#d4a853" opacity="0.9"/>
+      <path d="M26 20 L28 38 L26 36 L24 38 Z" fill="#d4a853" opacity="0.7"/>
+      <path d="M20 22 L26 38 L32 22" fill="none" stroke="#d4a853" stroke-width="0.7" opacity="0.5"/>
+      <!-- Crossguard -->
+      <line x1="17" y1="24" x2="35" y2="24" stroke="#7a5a20" stroke-width="1" opacity="0.7"/>
+      <circle cx="17" cy="24" r="1.5" fill="#7a5a20" opacity="0.7"/>
+      <circle cx="35" cy="24" r="1.5" fill="#7a5a20" opacity="0.7"/>
+    </svg>
+
+    <h1 class="welcome-title">StoryWorld AI</h1>
+    <p class="welcome-subtitle">Every choice rewrites history.</p>
+
+    <div class="divider">Your Premise</div>
+
+    <div class="form-group">
+      <label class="form-label" for="story-premise">Describe your story</label>
+      <span class="form-hint" id="premise-hint">Who are you? What world are you in? What's at stake? Write freely — one sentence or a whole paragraph.</span>
+      <textarea
+        class="form-textarea"
+        id="story-premise"
+        aria-describedby="premise-hint premise-count"
+        placeholder="e.g. I'm Layla, a cartographer in a city built on the back of a sleeping giant. The giant just twitched for the first time in a hundred years."
+        maxlength="800"
+        autocorrect="off"
+        autocapitalize="sentences"
+        spellcheck="true"
+      ></textarea>
+      <div class="char-count" id="premise-count" aria-live="polite">0 / 800</div>
+    </div>
+
+    <button class="btn-primary" id="btn-start">Begin Your Story</button>
+
+    <div style="margin-top: 0.8rem; text-align: center;">
+      <button class="btn-ghost" id="btn-set-key">Set Groq API Key</button>
+    </div>
+
+    <p style="margin-top: 0.85rem; font-size: 0.72rem; color: var(--mist); font-style: italic; text-align: center; line-height: 1.5;">
+      Runs on Groq (free &amp; fast) · Your key stays in your browser only
+    </p>
+
+  </div>
+</div>
+
+<!-- ── LOADING SCREEN ──────────────────────────── -->
+<div id="screen-loading" class="screen" role="status" aria-live="polite" aria-label="Loading your story">
+  <div class="loading-inkdrop" aria-hidden="true">
+    <svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <circle class="ink-circle" cx="24" cy="24" r="19"/>
+      <circle class="ink-inner" cx="24" cy="24" r="8"/>
+    </svg>
+  </div>
+  <p class="loading-text" id="loading-text">Weaving your world</p>
+</div>
+
+<!-- ── GAME SCREEN ─────────────────────────────── -->
+<div id="screen-game" class="screen">
+  <div class="topbar" role="banner">
+    <div class="topbar-left">
+      <span class="topbar-name" id="hud-title">Your Story</span>
+      <span class="topbar-arc" id="hud-arc">Chapter 1</span>
+    </div>
+    <div class="topbar-right">
+      <span class="chapter-badge" id="hud-chapter" aria-label="Current chapter">Ch. 1</span>
+      <button class="btn-icon" id="btn-memory" aria-label="Open world memory">🗺</button>
+      <button class="btn-icon" id="btn-new-game" aria-label="Start a new story">↺</button>
+    </div>
+  </div>
+
+  <div class="story-feed" id="story-feed" role="log" aria-live="polite" aria-label="Story"></div>
+
+  <div class="choices-panel" role="navigation" aria-label="Story choices">
+    <p class="choices-label" id="choices-label">What do you do?</p>
+    <div class="choices-list" id="choices-list" role="group" aria-labelledby="choices-label"></div>
+    <div class="custom-choice-wrap">
+      <input
+        class="custom-choice-input"
+        id="custom-choice-input"
+        aria-label="Write your own action"
+        placeholder="Or do something else…"
+        maxlength="150"
+        autocorrect="off"
+        autocapitalize="sentences"
+      />
+      <button class="custom-choice-btn" id="custom-choice-btn" aria-label="Submit custom action">→</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── SIDEBAR ─────────────────────────────────── -->
+<div class="sidebar-overlay" id="sidebar-overlay" aria-hidden="true"></div>
+<div class="sidebar" id="sidebar" role="complementary" aria-label="World memory" aria-hidden="true">
+  <div class="sidebar-header">
+    <span class="sidebar-title">World Memory</span>
+    <button class="btn-icon" id="btn-close-sidebar" aria-label="Close world memory">✕</button>
+  </div>
+  <div class="sidebar-body" id="sidebar-body">
+    <div class="sidebar-empty">
+      <span class="sidebar-empty-icon" aria-hidden="true">📜</span>
+      <p>Your story is just beginning. The world will remember as you make choices.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── API KEY MODAL ───────────────────────────── -->
+<div class="modal-overlay" id="modal-key" role="dialog" aria-modal="true" aria-labelledby="modal-key-title">
+  <div class="modal">
+    <h2 class="modal-title" id="modal-key-title">Groq API Key</h2>
+    <p class="modal-desc">
+      StoryWorld AI uses Groq to generate your story in real time. Your key is saved only in your browser — never sent to any server except Groq.<br><br>
+      Get a free key at <a href="https://console.groq.com" target="_blank" rel="noopener noreferrer">console.groq.com</a> → API Keys → Create.
+    </p>
+    <div class="form-group">
+      <label class="form-label" for="api-key-input">Paste your key</label>
+      <input class="form-input" id="api-key-input" type="password" placeholder="gsk_…" autocomplete="off" />
+    </div>
+    <div style="display: flex; gap: 0.75rem; margin-top: 1rem;">
+      <button class="btn-ghost" id="btn-key-cancel" style="flex: 1;">Cancel</button>
+      <button class="btn-primary" id="btn-key-save" style="flex: 2;">Save Key</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── TOAST ───────────────────────────────────── -->
+<div class="toast" id="toast" role="alert" aria-live="assertive"></div>
+
+<!-- ── INSTALL BANNER ─────────────────────────── -->
+<div id="install-banner" aria-label="Install StoryWorld AI as an app">
+  <div class="install-text">
+    <strong>Add to Home Screen</strong><br>Play offline, anytime.
+  </div>
+  <div class="install-actions">
+    <button class="btn-install" id="btn-install">Install</button>
+    <button class="btn-install-dismiss" id="btn-install-dismiss" aria-label="Dismiss install prompt">✕</button>
+  </div>
+</div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────────────
+const MAX_PREMISE       = 800;
+const MAX_HISTORY_TURNS = 20; // trim to last N turns to avoid token overflow
+
+const state = {
+  apiKey:              localStorage.getItem('sw_api_key') || '',
+  premise:             '',
+  storyTitle:          '',
+  chapter:             1,
+  conversationHistory: [],
+  worldMemory:         { events: [], worldState: [], npcRelations: {} },
+  locked:              false,
+  isFirstNarration:    true, // for drop-cap
+};
+
+// ── SCREEN MANAGEMENT ────────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => {
+    s.classList.remove('active');
+    s.setAttribute('aria-hidden', 'true');
+  });
+  const target = document.getElementById(id);
+  target.classList.add('active');
+  target.removeAttribute('aria-hidden');
+}
+
+// ── TOAST ────────────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  clearTimeout(toastTimer);
+  t.textContent = msg;
+  t.classList.add('show');
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── CHAR COUNT ───────────────────────────────────────────────────────
+const premiseEl = document.getElementById('story-premise');
+const countEl   = document.getElementById('premise-count');
+
+premiseEl.addEventListener('input', () => {
+  const len = premiseEl.value.length;
+  countEl.textContent = `${len} / ${MAX_PREMISE}`;
+  countEl.classList.toggle('warn', len > MAX_PREMISE * 0.88);
+  if (len > MAX_PREMISE) premiseEl.value = premiseEl.value.slice(0, MAX_PREMISE);
+});
+
+// ── API KEY MODAL ────────────────────────────────────────────────────
+const modalKey = document.getElementById('modal-key');
+
+function openKeyModal() {
+  // Don't pre-fill the password field — security best practice
+  document.getElementById('api-key-input').value = '';
+  modalKey.classList.add('open');
+  // Focus first focusable element for keyboard trap
+  setTimeout(() => document.getElementById('api-key-input').focus(), 50);
+}
+function closeKeyModal() {
+  modalKey.classList.remove('open');
+}
+
+document.getElementById('btn-set-key').addEventListener('click', openKeyModal);
+document.getElementById('btn-key-cancel').addEventListener('click', closeKeyModal);
+
+// Escape key closes modal
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    if (modalKey.classList.contains('open')) closeKeyModal();
+    else closeSidebar();
+  }
+});
+
+// Click outside modal closes it
+modalKey.addEventListener('click', e => {
+  if (e.target === modalKey) closeKeyModal();
+});
+
+document.getElementById('btn-key-save').addEventListener('click', () => {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key) { showToast('Paste your API key first'); return; }
+  if (!key.startsWith('gsk_')) {
+    showToast('Groq keys start with gsk_ — check yours');
+    return;
+  }
+  state.apiKey = key;
+  localStorage.setItem('sw_api_key', key);
+  closeKeyModal();
+  showToast('Key saved');
+});
+
+// ── SIDEBAR ──────────────────────────────────────────────────────────
+function openSidebar() {
+  renderSidebar();
+  document.getElementById('sidebar').classList.add('open');
+  document.getElementById('sidebar').setAttribute('aria-hidden', 'false');
+  document.getElementById('sidebar-overlay').classList.add('open');
+  document.getElementById('sidebar-overlay').setAttribute('aria-hidden', 'false');
+  setTimeout(() => document.getElementById('btn-close-sidebar').focus(), 100);
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('sidebar').setAttribute('aria-hidden', 'true');
+  document.getElementById('sidebar-overlay').classList.remove('open');
+  document.getElementById('sidebar-overlay').setAttribute('aria-hidden', 'true');
+}
+
+document.getElementById('btn-memory').addEventListener('click', openSidebar);
+document.getElementById('btn-close-sidebar').addEventListener('click', closeSidebar);
+document.getElementById('sidebar-overlay').addEventListener('click', closeSidebar);
+
+function renderSidebar() {
+  const body = document.getElementById('sidebar-body');
+  const m = state.worldMemory;
+  let html = '';
+
+  const npcs = Object.entries(m.npcRelations);
+  if (npcs.length > 0) {
+    html += `<div>
+      <p class="sidebar-section-title">Characters</p>
+      <div class="memory-tags">`;
+    npcs.forEach(([name, data]) => {
+      const cls  = data.attitude === 'friendly' ? 'positive' : data.attitude === 'hostile' ? 'negative' : '';
+      const icon = data.attitude === 'friendly' ? '🤝' : data.attitude === 'hostile' ? '⚔' : '👤';
+      html += `<span class="memory-tag ${cls}">${icon} ${name}</span>`;
+    });
+    html += `</div></div>`;
+  }
+
+  if (m.events.length > 0) {
+    html += `<div>
+      <p class="sidebar-section-title">Story so far</p>
+      <div class="memory-tags">`;
+    m.events.slice(-14).forEach(e => {
+      const cls = e.type === 'positive' ? 'positive' : e.type === 'negative' ? 'negative' : '';
+      html += `<span class="memory-tag ${cls}">${e.label}</span>`;
+    });
+    html += `</div></div>`;
+  }
+
+  if (m.worldState.length > 0) {
+    html += `<div>
+      <p class="sidebar-section-title">World state</p>
+      <div class="world-state-list">`;
+    m.worldState.slice(-10).forEach(ws => {
+      html += `<div class="world-state-item ${ws.type === 'burned' ? 'burned' : ''}">
+        <span class="ws-key">${ws.key}</span>
+        <span class="ws-val">${ws.value}</span>
+      </div>`;
+    });
+    html += `</div></div>`;
+  }
+
+  if (!html) {
+    html = `<div class="sidebar-empty">
+      <span class="sidebar-empty-icon" aria-hidden="true">📜</span>
+      <p>Make your first choice — the world will start remembering.</p>
+    </div>`;
+  }
+
+  body.innerHTML = html;
+}
+
+// ── FEED HELPERS ─────────────────────────────────────────────────────
+const feed = document.getElementById('story-feed');
+
+function scrollBottom() {
+  requestAnimationFrame(() => { feed.scrollTop = feed.scrollHeight; });
+}
+
+function appendNarration(text, isChapterFirst = false) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-narrator' + (isChapterFirst ? ' chapter-first' : '');
+  div.innerHTML = text
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>');
+  feed.appendChild(div);
+  scrollBottom();
+}
+
+function appendChoiceEcho(text) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-choice';
+  // Sanitize text before injecting
+  const safe = text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  div.innerHTML = `<div class="msg-choice-bubble">${safe}</div>`;
+  feed.appendChild(div);
+  scrollBottom();
+}
+
+function appendEvent(text) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-event';
+  div.textContent = text;
+  feed.appendChild(div);
+  scrollBottom();
+}
+
+function appendChapterOpen(num) {
+  const div = document.createElement('div');
+  div.className = 'msg msg-chapter-open';
+  div.innerHTML = `
+    <div class="chapter-open-rule"></div>
+    <span class="chapter-open-label">Chapter ${num}</span>
+    <div class="chapter-open-rule"></div>`;
+  feed.appendChild(div);
+  scrollBottom();
+}
+
+function showTyping() {
+  const div = document.createElement('div');
+  div.className = 'msg';
+  div.id = 'typing-indicator';
+  div.setAttribute('aria-label', 'Story is loading…');
+  div.innerHTML = `<div class="typing-wrap">
+    <span class="typing-label">Writing</span>
+    <div class="typing-dots">
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+      <div class="typing-dot"></div>
+    </div>
+  </div>`;
+  feed.appendChild(div);
+  scrollBottom();
+}
+function removeTyping() {
+  const el = document.getElementById('typing-indicator');
+  if (el) el.remove();
+}
+
+function setChoices(choices) {
+  const list = document.getElementById('choices-list');
+  list.innerHTML = '';
+  choices.forEach((c, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn';
+    const numSpan = document.createElement('span');
+    numSpan.className = 'choice-num';
+    numSpan.textContent = `${i + 1}.`;
+    btn.appendChild(numSpan);
+    btn.appendChild(document.createTextNode(' ' + c));
+    btn.addEventListener('click', () => handleChoice(c));
+    list.appendChild(btn);
+  });
+}
+
+function lockChoices() {
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+  document.getElementById('custom-choice-btn').disabled = true;
+  document.getElementById('custom-choice-input').disabled = true;
+}
+function unlockChoices() {
+  document.querySelectorAll('.choice-btn').forEach(b => b.disabled = false);
+  document.getElementById('custom-choice-btn').disabled = false;
+  document.getElementById('custom-choice-input').disabled = false;
+}
+
+// ── SYSTEM PROMPT ─────────────────────────────────────────────────────
+function buildSystemPrompt() {
+  const m = state.worldMemory;
+
+  const npcSummary = Object.entries(m.npcRelations)
+    .map(([n, d]) => `${n}: ${d.attitude} — ${d.memory.slice(-2).join('; ')}`)
+    .join('\n') || 'None yet.';
+
+  const worldStateSummary = m.worldState
+    .map(ws => `${ws.key}: ${ws.value}`)
+    .join('\n') || 'No changes yet.';
+
+  const recentEvents = m.events.slice(-10).map(e => e.label).join(', ') || 'None yet.';
+
+  return `You are the narrator and game master for an immersive, player-driven interactive story.
+
+THE STORY PREMISE (treat this as your bible):
+"""
+${state.premise}
+"""
+
+CURRENT CHAPTER: ${state.chapter}
+
+WORLD MEMORY — permanent, never contradict:
+${worldStateSummary}
+
+CHARACTER RELATIONSHIPS:
+${npcSummary}
+
+RECENT EVENTS: ${recentEvents}
+
+YOUR RULES:
+1. Stay faithful to the player's premise. Honor every character, setting, tone, and detail — sci-fi, fantasy, comedy, horror, romance, or weird.
+2. Write vivid, immersive narration in 2–4 paragraphs. Match the tone implied by the premise.
+3. ALWAYS end with EXACTLY 3 choices labeled "1.", "2.", "3." — meaningfully different: bold / clever / unexpected.
+4. All characters REMEMBER everything. Relationships evolve based on actions.
+5. World state is PERSISTENT. Destroyed things stay destroyed. Consequences last.
+6. After your narration, ALWAYS include this JSON block to update world memory:
+
+\`\`\`json
+{
+  "worldStateChanges": [{"key": "...", "value": "...", "type": "burned|normal"}],
+  "npcUpdates": [{"name": "...", "attitude": "friendly|hostile|neutral", "memory": "one short fact"}],
+  "newEvents": [{"label": "short label", "type": "positive|negative|neutral"}]
+}
+\`\`\`
+
+Do not mention or explain the JSON to the player. It is invisible to them.
+
+TONE: Match the player's premise exactly.`;
+}
+
+// ── GROQ API ──────────────────────────────────────────────────────────
+async function callGroq(userMessage) {
+  if (!state.apiKey) {
+    showToast('Set your Groq API key first');
+    openKeyModal();
+    return null;
+  }
+
+  state.conversationHistory.push({ role: 'user', content: userMessage });
+
+  // Trim history to avoid token overflow (keep last N turns)
+  if (state.conversationHistory.length > MAX_HISTORY_TURNS * 2) {
+    state.conversationHistory = state.conversationHistory.slice(-MAX_HISTORY_TURNS * 2);
+  }
+
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${state.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      max_tokens: 1000,
+      messages: [
+        { role: 'system', content: buildSystemPrompt() },
+        ...state.conversationHistory,
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    const msg = err.error?.message || '';
+    // Translate API errors into friendly messages
+    if (response.status === 401) throw new Error('Invalid API key — check your Groq key in Settings.');
+    if (response.status === 429) throw new Error('Too many requests. Wait a moment and try again.');
+    if (response.status >= 500) throw new Error('Groq is having trouble right now. Try again shortly.');
+    throw new Error(msg || `Something went wrong (${response.status})`);
+  }
+
+  const data = await response.json();
+  const fullText = data.choices[0].message.content;
+  state.conversationHistory.push({ role: 'assistant', content: fullText });
+  return fullText;
+}
+
+// ── PARSE RESPONSE ────────────────────────────────────────────────────
+function parseResponse(text) {
+  let memoryUpdate = null;
+  const jsonMatch = text.match(/```json\s*([\s\S]*?)```/);
+  if (jsonMatch) {
+    try { memoryUpdate = JSON.parse(jsonMatch[1]); } catch (e) {}
+  }
+
+  let narration = text.replace(/```json[\s\S]*?```/g, '').trim();
+
+  const choiceRegex = /^[123]\.\s+(.+)$/gm;
+  const choices = [];
+  let m;
+  while ((m = choiceRegex.exec(narration)) !== null) choices.push(m[1].trim());
+
+  narration = narration.replace(/^[123]\.\s+.+$/gm, '').replace(/\n{3,}/g, '\n\n').trim();
+  return { narration, choices, memoryUpdate };
+}
+
+// ── APPLY MEMORY ──────────────────────────────────────────────────────
+function applyMemoryUpdate(update) {
+  if (!update) return;
+  const m = state.worldMemory;
+
+  (update.worldStateChanges || []).forEach(ws => {
+    const ex = m.worldState.find(s => s.key === ws.key);
+    if (ex) { ex.value = ws.value; ex.type = ws.type; }
+    else m.worldState.push({ key: ws.key, value: ws.value, type: ws.type });
+  });
+
+  (update.npcUpdates || []).forEach(npc => {
+    if (!m.npcRelations[npc.name]) {
+      m.npcRelations[npc.name] = { attitude: npc.attitude, memory: [] };
+    } else {
+      m.npcRelations[npc.name].attitude = npc.attitude;
+    }
+    if (npc.memory) m.npcRelations[npc.name].memory.push(npc.memory);
+  });
+
+  (update.newEvents || []).forEach(e => m.events.push({ label: e.label, type: e.type }));
+
+  try { localStorage.setItem('sw_world', JSON.stringify(m)); } catch(e) {}
+}
+
+// ── HANDLE CHOICE ─────────────────────────────────────────────────────
+async function handleChoice(choiceText) {
+  if (state.locked) return;
+  state.locked = true;
+  lockChoices();
+
+  appendChoiceEcho(choiceText);
+  state.chapter++;
+  document.getElementById('hud-chapter').textContent = `Ch. ${state.chapter}`;
+  document.getElementById('hud-arc').textContent = `Chapter ${state.chapter}`;
+  appendChapterOpen(state.chapter);
+  showTyping();
+
+  try {
+    const raw = await callGroq(choiceText);
+    removeTyping();
+    if (!raw) { unlockChoices(); state.locked = false; return; }
+
+    const { narration, choices, memoryUpdate } = parseResponse(raw);
+    appendNarration(narration, false);
+    applyMemoryUpdate(memoryUpdate);
+    setChoices(choices.length >= 2 ? choices : [
+      'Press forward.',
+      'Step back and reconsider.',
+      'Try something unexpected.',
+    ]);
+  } catch (err) {
+    removeTyping();
+    // Show friendly error in feed, not raw API message
+    appendNarration(`*The world holds its breath for a moment…*\n\n${err.message}`);
+    setChoices(['Try again.', 'Wait and try again.', 'Start a new story.']);
+  }
+
+  unlockChoices();
+  state.locked = false;
+}
+
+// ── CUSTOM CHOICE ─────────────────────────────────────────────────────
+document.getElementById('custom-choice-btn').addEventListener('click', sendCustom);
+document.getElementById('custom-choice-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendCustom(); }
+});
+function sendCustom() {
+  const input = document.getElementById('custom-choice-input');
+  const text  = input.value.trim();
+  if (!text || state.locked) return;
+  input.value = '';
+  handleChoice(text);
+}
+
+// ── START GAME ────────────────────────────────────────────────────────
+document.getElementById('btn-start').addEventListener('click', async () => {
+  const premise = premiseEl.value.trim();
+
+  if (!premise) {
+    showToast('Describe your story first');
+    premiseEl.focus();
+    return;
+  }
+  if (!state.apiKey) {
+    showToast('Set your Groq API key first');
+    openKeyModal();
+    return;
+  }
+
+  state.premise             = premise;
+  state.chapter             = 1;
+  state.conversationHistory = [];
+  state.worldMemory         = { events: [], worldState: [], npcRelations: {} };
+  state.locked              = false;
+  state.isFirstNarration    = true;
+
+  const shortTitle = premise.split(/[.,\n!?]/)[0].slice(0, 42).trim();
+  document.getElementById('hud-title').textContent   = shortTitle;
+  document.getElementById('hud-arc').textContent     = 'Chapter 1';
+  document.getElementById('hud-chapter').textContent = 'Ch. 1';
+  document.getElementById('story-feed').innerHTML    = '';
+  document.getElementById('choices-list').innerHTML  = '';
+
+  // Loading messages
+  const loadingMsgs = [
+    'Weaving your world',
+    'Breathing life into characters',
+    'Setting the scene',
+    'Almost ready',
+  ];
+  let li = 0;
+  const loadingEl       = document.getElementById('loading-text');
+  const loadingInterval = setInterval(() => {
+    li = (li + 1) % loadingMsgs.length;
+    loadingEl.textContent = loadingMsgs[li];
+  }, 1800);
+
+  showScreen('screen-loading');
+
+  try {
+    const raw = await callGroq(
+      'Begin the story based on my premise. Open with a dramatic, gripping scene that immediately drops me into the action or mystery. Make the world feel alive. End with exactly 3 choices.'
+    );
+
+    clearInterval(loadingInterval);
+    if (!raw) { showScreen('screen-welcome'); return; }
+
+    const { narration, choices, memoryUpdate } = parseResponse(raw);
+    showScreen('screen-game');
+    appendChapterOpen(1);
+    // First narration of the story gets the drop-cap treatment
+    appendNarration(narration, true);
+    applyMemoryUpdate(memoryUpdate);
+    setChoices(choices.length >= 2 ? choices : [
+      'Explore your surroundings.',
+      'Find someone to talk to.',
+      'Stop and think carefully.',
+    ]);
+  } catch (err) {
+    clearInterval(loadingInterval);
+    showScreen('screen-welcome');
+    showToast(err.message);
+  }
+});
+
+// ── NEW GAME ──────────────────────────────────────────────────────────
+document.getElementById('btn-new-game').addEventListener('click', () => {
+  if (confirm('Start a new story? Your current story will be lost.')) {
+    showScreen('screen-welcome');
+  }
+});
+
+// ── PWA: INSTALL PROMPT ───────────────────────────────────────────────
+let deferredInstallPrompt = null;
+const installBanner = document.getElementById('install-banner');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+  // Show banner only on welcome screen
+  installBanner.classList.add('visible');
+});
+
+document.getElementById('btn-install').addEventListener('click', async () => {
+  if (!deferredInstallPrompt) return;
+  deferredInstallPrompt.prompt();
+  const { outcome } = await deferredInstallPrompt.userChoice;
+  if (outcome === 'accepted') showToast('StoryWorld AI installed!');
+  deferredInstallPrompt = null;
+  installBanner.classList.remove('visible');
+});
+
+document.getElementById('btn-install-dismiss').addEventListener('click', () => {
+  installBanner.classList.remove('visible');
+});
+
+window.addEventListener('appinstalled', () => {
+  installBanner.classList.remove('visible');
+  deferredInstallPrompt = null;
+});
+
+// ── SERVICE WORKER ────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () =>
+    navigator.serviceWorker.register('sw.js').catch(() => {})
+  );
+}
+</script>
+</body>
+</html>
